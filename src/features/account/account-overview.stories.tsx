@@ -1,6 +1,6 @@
 ﻿import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { AccountOverview } from "./account-overview";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 export default {
   title: "Features/Account/Overview",
@@ -85,5 +85,60 @@ export const UploadAvatar: StoryObj<typeof AccountOverview> = {
     await expect(await dialog.findByAltText("تصویر کاربر")).toBeInTheDocument();
     await userEvent.click(dialog.getByRole("button", { name: "ذخیره" }));
     await expect(canvas.getByAltText("تصویر کاربر")).toBeInTheDocument();
+  },
+};
+
+export const OversizedAvatar: StoryObj<typeof AccountOverview> = {
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "ویرایش نام و تصویر" }),
+    );
+    const dialog = within(canvasElement.ownerDocument.body);
+    await userEvent.upload(
+      dialog.getByLabelText("بارگذاری تصویر"),
+      new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
+        type: "image/png",
+      }),
+    );
+    await expect(
+      dialog.getByText("حجم تصویر نباید بیشتر از ۵ مگابایت باشد."),
+    ).toBeInTheDocument();
+    await expect(dialog.queryByAltText("تصویر کاربر")).not.toBeInTheDocument();
+  },
+};
+
+export const CropAvatar: StoryObj<typeof AccountOverview> = {
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "ویرایش نام و تصویر" }),
+    );
+    const dialog = within(canvasElement.ownerDocument.body);
+    const bytes = Uint8Array.from(
+      atob(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lS8AAAAASUVORK5CYII=",
+      ),
+      (c) => c.charCodeAt(0),
+    );
+    await userEvent.upload(
+      dialog.getByLabelText("بارگذاری تصویر"),
+      new File([bytes], "avatar.png", { type: "image/png" }),
+    );
+    await userEvent.click(
+      await dialog.findByRole("button", { name: "برش تصویر" }),
+    );
+    await expect(dialog.getByLabelText("بزرگ‌نمایی")).toBeInTheDocument();
+    await userEvent.click(
+      dialog.getByRole("button", { name: "انصراف از برش" }),
+    );
+    await expect(dialog.getByAltText("تصویر کاربر")).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "برش تصویر" }));
+    const apply = dialog.getByRole("button", { name: "اعمال برش" });
+    await waitFor(() => expect(apply).toBeEnabled());
+    await userEvent.click(apply);
+    await expect(dialog.queryByLabelText("بزرگ‌نمایی")).not.toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "ذخیره" }));
+    await expect(
+      within(canvasElement).getByAltText("تصویر کاربر"),
+    ).toBeInTheDocument();
   },
 };

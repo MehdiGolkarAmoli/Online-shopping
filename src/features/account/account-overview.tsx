@@ -20,6 +20,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getCardBank } from "./card-bank";
+import { AvatarCrop } from "./avatar-crop";
 import "iranianbanklogos/dist/ibl.css";
 import {
   Select,
@@ -116,6 +117,7 @@ export function AccountOverview({ serverNow }: { serverNow: string }) {
   const [name, setName] = useState("");
   const [avatar, setAvatar] = useState<Avatar>("person");
   const [avatarImage, setAvatarImage] = useState<string | undefined>();
+  const [cropping, setCropping] = useState(false);
   const [uploading, setUploading] = useState(false);
   const uploadVersion = useRef(0);
   const [amount, setAmount] = useState("");
@@ -130,6 +132,7 @@ export function AccountOverview({ serverNow }: { serverNow: string }) {
     setAvatar(next === "edit" ? profile.avatar : "person");
     uploadVersion.current++;
     setUploading(false);
+    setCropping(false);
     setAvatarImage(next === "edit" ? profile.avatarImage : undefined);
     setAmount("");
     setCardNumber("");
@@ -211,10 +214,13 @@ export function AccountOverview({ serverNow }: { serverNow: string }) {
     event.target.value = "";
     if (!file) return;
     const version = ++uploadVersion.current;
-    if (
-      !/\.(png|jpe?g|tiff?)$/i.test(file.name) ||
-      file.size > 5 * 1024 * 1024
-    ) {
+    setCropping(false);
+    if (file.size > 5 * 1024 * 1024) {
+      setUploading(false);
+      setError("حجم تصویر نباید بیشتر از ۵ مگابایت باشد.");
+      return;
+    }
+    if (!/\.(png|jpe?g|tiff?)$/i.test(file.name)) {
       setUploading(false);
       setError("تصویر PNG، JPG یا TIFF با حجم حداکثر ۵ مگابایت انتخاب کنید.");
       return;
@@ -423,6 +429,7 @@ export function AccountOverview({ serverNow }: { serverNow: string }) {
           if (!open) {
             uploadVersion.current++;
             setUploading(false);
+            setCropping(false);
             setCardNumber("");
             setMode(null);
           }
@@ -477,6 +484,7 @@ export function AccountOverview({ serverNow }: { serverNow: string }) {
                           onClick={() => {
                             uploadVersion.current++;
                             setUploading(false);
+                            setCropping(false);
                             setAvatarImage(undefined);
                             setAvatar(choice);
                             setError("");
@@ -495,13 +503,35 @@ export function AccountOverview({ serverNow }: { serverNow: string }) {
                     type="file"
                     accept=".png,.jpg,.jpeg,.tif,.tiff,image/png,image/jpeg,image/tiff"
                     onChange={uploadAvatar}
-                    aria-describedby="avatar-hint"
+                    aria-describedby={
+                      error ? "avatar-hint account-error" : "avatar-hint"
+                    }
                   />
                   <p id="avatar-hint" className="text-xs text-muted-foreground">
                     PNG، JPG یا TIFF؛ حداکثر ۵ مگابایت
                   </p>
                   {avatarImage && (
-                    <AvatarIcon avatar={avatar} image={avatarImage} />
+                    <>
+                      <AvatarIcon avatar={avatar} image={avatarImage} />
+                      {cropping ? (
+                        <AvatarCrop
+                          source={avatarImage}
+                          onApply={(image) => {
+                            setAvatarImage(image);
+                            setCropping(false);
+                          }}
+                          onCancel={() => setCropping(false)}
+                        />
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setCropping(true)}
+                        >
+                          برش تصویر
+                        </Button>
+                      )}
+                    </>
                   )}{" "}
                   {uploading && (
                     <p role="status" className="text-sm">
@@ -598,7 +628,11 @@ export function AccountOverview({ serverNow }: { serverNow: string }) {
                 {error}
               </p>
             )}
-            <Button type="submit" className="w-full" disabled={uploading}>
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={uploading || cropping}
+            >
               {mode === "edit" || mode === "add" ? "ذخیره" : "ثبت آزمایشی"}
             </Button>
           </form>
