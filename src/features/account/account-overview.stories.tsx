@@ -1,0 +1,77 @@
+﻿import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { AccountOverview } from "./account-overview";
+import { expect, userEvent, within } from "storybook/test";
+
+export default {
+  title: "Features/Account/Overview",
+  component: AccountOverview,
+  parameters: { layout: "fullscreen" },
+  args: { serverNow: "2026-12-23T12:00:00Z" },
+} satisfies Meta<typeof AccountOverview>;
+export const Demo: StoryObj<typeof AccountOverview> = {};
+
+export const Withdraw: StoryObj<typeof AccountOverview> = {
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "برداشت وجه" }),
+    );
+    const dialog = within(canvasElement.ownerDocument.body);
+    await userEvent.type(
+      dialog.getByLabelText("شماره کارت آزمایشی"),
+      "۱۲۳۴۵۶۷۸۹۰۱۲۳۴۵۶",
+    );
+    await expect(dialog.getByLabelText("شماره کارت آزمایشی")).toHaveValue(
+      "1234 5678 9012 3456",
+    );
+    await userEvent.type(dialog.getByLabelText("مبلغ (تومان)"), "1000");
+  },
+};
+
+export const Deposit: StoryObj<typeof AccountOverview> = {
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", {
+        name: /^افزایش موجودی$/,
+      }),
+    );
+  },
+};
+
+export const EditProfile: StoryObj<typeof AccountOverview> = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "ویرایش نام و تصویر" }),
+    );
+    const dialog = within(canvasElement.ownerDocument.body);
+    const name = dialog.getByLabelText("نام");
+    await userEvent.clear(name);
+    await userEvent.type(name, "مریم احمدی");
+    await userEvent.click(dialog.getByRole("button", { name: "گربه" }));
+    await userEvent.click(dialog.getByRole("button", { name: "ذخیره" }));
+    await expect(canvas.getByText("مریم احمدی")).toBeInTheDocument();
+  },
+};
+
+export const UploadAvatar: StoryObj<typeof AccountOverview> = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "ویرایش نام و تصویر" }),
+    );
+    const dialog = within(canvasElement.ownerDocument.body);
+    const bytes = Uint8Array.from(
+      atob(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lS8AAAAASUVORK5CYII=",
+      ),
+      (c) => c.charCodeAt(0),
+    );
+    await userEvent.upload(
+      dialog.getByLabelText("بارگذاری تصویر"),
+      new File([bytes], "avatar.png", { type: "image/png" }),
+    );
+    await expect(await dialog.findByAltText("تصویر کاربر")).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "ذخیره" }));
+    await expect(canvas.getByAltText("تصویر کاربر")).toBeInTheDocument();
+  },
+};
