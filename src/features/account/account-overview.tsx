@@ -19,6 +19,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { getCardBank } from "./card-bank";
+import "iranianbanklogos/dist/ibl.css";
 import {
   Select,
   SelectContent,
@@ -118,6 +120,7 @@ export function AccountOverview({ serverNow }: { serverNow: string }) {
   const uploadVersion = useRef(0);
   const [amount, setAmount] = useState("");
   const [cardNumber, setCardNumber] = useState("");
+  const cardBank = getCardBank(cardNumber);
   const [error, setError] = useState("");
   const profile = profiles[selected];
 
@@ -512,35 +515,47 @@ export function AccountOverview({ serverNow }: { serverNow: string }) {
                 {mode === "withdraw" && (
                   <div className="grid gap-2">
                     <Label htmlFor="card-number">شماره کارت آزمایشی</Label>
-                    <Input
-                      id="card-number"
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      dir="ltr"
-                      placeholder="0000 0000 0000 0000"
-                      value={cardNumber.replace(/(\d{4})(?=\d)/g, "$1 ")}
-                      onChange={(event) => {
-                        setCardNumber(
-                          event.target.value
-                            .replace(/[۰-۹٠-٩]/g, (digit) =>
-                              String(
-                                digit.charCodeAt(0) -
-                                  (digit.charCodeAt(0) >= 0x6f0
-                                    ? 0x6f0
-                                    : 0x660),
-                              ),
-                            )
-                            .replace(/[^0-9]/g, "")
-                            .slice(0, 16),
-                        );
-                        setError("");
-                      }}
-                      aria-invalid={
-                        Boolean(error) && !/^\d{16}$/.test(cardNumber)
-                      }
-                      aria-describedby="card-hint"
-                    />
+                    <div className="flex items-center gap-2">
+                      <Input
+                        id="card-number"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        dir="ltr"
+                        placeholder="0000 0000 0000 0000"
+                        value={cardNumber.replace(/(\d{4})(?=\d)/g, "$1 ")}
+                        onChange={(event) => {
+                          setCardNumber(
+                            event.target.value
+                              .replace(/[۰-۹٠-٩]/g, (digit) =>
+                                String(
+                                  digit.charCodeAt(0) -
+                                    (digit.charCodeAt(0) >= 0x6f0
+                                      ? 0x6f0
+                                      : 0x660),
+                                ),
+                              )
+                              .replace(/[^0-9]/g, "")
+                              .slice(0, 16),
+                          );
+                          setError("");
+                        }}
+                        aria-invalid={
+                          Boolean(error) && !/^\d{16}$/.test(cardNumber)
+                        }
+                        aria-describedby="card-hint"
+                      />
+                      {cardBank && (
+                        <span
+                          className={`ibl32 ibl-${cardBank.logo} shrink-0 rounded-sm`}
+                          role="img"
+                          aria-label={`لوگوی ${cardBank.name}`}
+                        />
+                      )}
+                    </div>
+                    <p role="status" className="text-xs text-muted-foreground">
+                      {cardBank?.name ?? ""}
+                    </p>
                     <p id="card-hint" className="text-xs text-muted-foreground">
                       شماره کارت صرفاً برای نمایش است و ذخیره یا ارسال نمی‌شود.
                     </p>

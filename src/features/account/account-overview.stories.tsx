@@ -23,6 +23,18 @@ export const Withdraw: StoryObj<typeof AccountOverview> = {
     await expect(dialog.getByLabelText("شماره کارت آزمایشی")).toHaveValue(
       "1234 5678 9012 3456",
     );
+    await expect(
+      dialog.queryByRole("img", { name: /لوگوی بانک/ }),
+    ).not.toBeInTheDocument();
+    await userEvent.clear(dialog.getByLabelText("شماره کارت آزمایشی"));
+    await userEvent.type(dialog.getByLabelText("شماره کارت آزمایشی"), "۶۰۳۷۹۹");
+    await expect(
+      dialog.getByRole("img", { name: "لوگوی بانک ملی ایران" }),
+    ).toBeInTheDocument();
+    await userEvent.clear(dialog.getByLabelText("شماره کارت آزمایشی"));
+    await expect(
+      dialog.queryByRole("img", { name: /لوگوی بانک/ }),
+    ).not.toBeInTheDocument();
     await userEvent.type(dialog.getByLabelText("مبلغ (تومان)"), "1000");
   },
 };
